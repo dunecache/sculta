@@ -36,18 +36,20 @@ is a complete build. The important ideas, in order:
 style("tinywild")            # palette sampled from the approved sheet
 
 head_size = 1.0              # a parameter: sliders override it, the file does not change
-head_z = 0.86
+head_z = 0.775
 
-skull  = ellipsoid(0.365 * head_size, 0.335 * head_size, 0.325 * head_size, at=(0, 0, head_z))
-muzzle = ellipsoid(0.19 * head_size, 0.14 * head_size, 0.13 * head_size, at=(0, -0.235, head_z - 0.09))
+skull = ellipsoid(0.338 * head_size, 0.3 * head_size, 0.312 * head_size, at=(0, 0.02, head_z))
+jaw   = ellipsoid(0.362 * head_size, 0.28 * head_size, 0.19 * head_size, at=(0, -0.004, head_z - 0.15))
 
-head = blend(skull, muzzle, k=0.055 * head_size, res=64)
+head = blend(skull, jaw, k=0.075 * head_size, res=72)
 ```
 
 `blend()` is a real `smooth_add` with `k` as the blend distance in metres and
 `res` controlling the SDF sampling — and therefore the triangle cost. `skull`
-and `muzzle` disappear into the blend (they are emitted as local `_` parts), so
-the character does not carry hidden internal surfaces.
+and `jaw` disappear into the blend (they are emitted as local `_` parts), so the
+character does not carry hidden internal surfaces. Fusing a wide crown with a
+fuller jaw is what gives the head the sheet’s rounded-trapezoid silhouette,
+instead of the ball you get from a single sphere.
 
 ## 3. Never guess depth again
 
@@ -55,13 +57,14 @@ The single biggest failure mode when an agent models a face is placing details
 by trial and error. Anchors replace the guess with a measurement:
 
 ```cozy
-eyes = pair(head, spread=0.29 * head_size, height=head_z + 0.035)
+eyes = pair(head, spread=0.37 * head_size, height=head_z - 0.07 * head_size)
 
-eye_l = ellipsoid(0.082, 0.055, 0.1) | color(eye) | mat("gloss_eye")
-  | stick(head, eyes.left, sink=0.5)
+eye_l = ellipsoid(0.097, 0.034, 0.097) | color(eye) | mat("gloss_eye")
+  | stick(head, eyes.left, sink=0.42)
 
-glint_l_at = anchor(eye_l, "glint", dir=(-0.5, -1, 0.6))
-glint_l = decal(eye_l, glint_l_at, ellipse, 0.055, lift=0.006)
+glint_l = decal(eye_l, anchor(eye_l, "glint", dir=(0.44, -1, 0.5)), circle, 0.066, lift=0.004)
+blush_l = anchor(head, "blush_l", dir=(0, 1, 0), from=(-0.225 * head_size, -0.8, head_z - 0.125 * head_size))
+head = head | paint_spot(blush_l, 0.098 * head_size, blush, soft=0.6, strength=0.8)
 ```
 
 - `pair()` casts two rays into the built head at `x = ±spread/2`, the given
@@ -70,6 +73,9 @@ glint_l = decal(eye_l, glint_l_at, ellipse, 0.055, lift=0.006)
   depth sits below the surface — `0.5` buries half the eye.
 - `anchor(...)` + `decal(...)` place a glint on the *eye*, which itself moved in
   the same pass.
+- `paint_spot(anchor, …)` puts the *centre* of a colour spot on the measured
+  surface. A hand-guessed coordinate usually floats 4–5 cm off the face, which
+  quietly halves the paint weight and leaves a smudge instead of a blush.
 - `lift=` offsets along the normal (used by the mouth so the tube sits on the
   muzzle, not inside it).
 

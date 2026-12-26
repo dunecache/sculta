@@ -131,9 +131,12 @@ export function renderToRgba(scene, opts = {}) {
   const halfHeight = Math.max(size[2], size[0], size[1]) * 0.58;
   const scale = (Math.min(W, H) * distance) / (2 * halfHeight);
 
-  // lights: warm key from the upper front-left, cool sky fill from above
+  // lights: warm key from the upper front-left, cool sky fill from above, plus
+  // a small bounce from below so downward-facing surfaces (muzzle, chin, paws)
+  // keep their colour instead of going grey.
   const key = normalise([-0.5, -0.9, 0.75]);
   const fill = normalise([0.4, 0.5, 0.9]);
+  const bounce = normalise([0.0, -0.62, -0.79]);
 
   const project = (p) => {
     const dx = p[0] - eye[0];
@@ -163,6 +166,7 @@ export function renderToRgba(scene, opts = {}) {
       const shade = Math.abs(viewSign) < 0.02 ? facing : viewSign > 0 ? facing : facing.map((v) => -v);
       const lambert = Math.max(0, dot(shade, key)) * 0.95;
       const sky = Math.max(0, dot(shade, fill)) * 0.28;
+      const lift = Math.max(0, dot(shade, bounce)) * 0.22;
       const ambient = 0.42;
 
       // barycentric rasterisation
@@ -197,7 +201,7 @@ export function renderToRgba(scene, opts = {}) {
             g = 0.8;
             b = 0.8;
           }
-          const light = ambient + lambert + sky;
+          const light = (ambient + lambert + sky + lift) * 0.9;
           image[di * 3] = r * light;
           image[di * 3 + 1] = g * light;
           image[di * 3 + 2] = b * light;

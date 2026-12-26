@@ -29,7 +29,7 @@ export const TINYWILD = Object.freeze({
   eye: [0.145, 0.071, 0.055],
   white: [0.965, 0.957, 0.929],
   blush: [0.953, 0.533, 0.478],
-  inner_ear: [0.969, 0.698, 0.525],
+  inner_ear: [0.949, 0.545, 0.545],
 });
 
 /** @type {Record<string, typeof TINYWILD>} */

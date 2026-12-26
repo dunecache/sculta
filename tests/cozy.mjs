@@ -109,7 +109,11 @@ console.log("anchors");
 const anchorNames = Object.keys(first.anchors);
 check("paired eye anchors", anchorNames.includes("head.pair_left") && anchorNames.includes("head.pair_right"));
 check("nose anchor on the head", "head:nose" in first.anchors);
-check("mouth anchors", ["head:mouth_c", "head:mouth_l", "head:mouth_r"].every((n) => n in first.anchors));
+check(
+  "mouth anchors (omega through measured points)",
+  ["head:mouth_c", "head:mouth_el", "head:mouth_er", "head:mouth_top"].every((n) => n in first.anchors),
+);
+check("blush + brow anchors feed the paint stack", ["head:blush_l", "head:blush_r", "head:brow_l"].every((n) => n in first.anchors));
 const eyeLeft = first.anchors["head.pair_left"].point;
 check("left eye anchor is on the left front", eyeLeft[0] < 0 && eyeLeft[1] < -0.2, JSON.stringify(eyeLeft));
 check(

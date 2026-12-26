@@ -66,16 +66,16 @@ without custom shaders.
 style("tinywild")
 
 head_size = 1.0
-eyes = pair(head, spread=0.29 * head_size, height=head_z + 0.035)
+eyes = pair(head, spread=0.37 * head_size, height=head_z - 0.07 * head_size)
 
-head = blend(skull, muzzle, k=0.055 * head_size, res=64)
+head = blend(skull, jaw, k=0.075 * head_size, res=72)
   | paint_region(ellipsoid(0.062, 0.19, 0.175, at=(0, -0.245, head_z + 0.015)), cream, soft=0.03)
   | paint_spot((-0.235, -0.245, head_z - 0.105), 0.105, pink, soft=0.95, strength=0.6)
   | bake_ao(strength=0.18, radius=0.1)
 
-eye_l = ellipsoid(0.082, 0.055, 0.1, segs=22, rings=14)
+eye_l = ellipsoid(0.097, 0.034, 0.097, segs=24, rings=16)
   | color(eye) | mat("gloss_eye")
-  | stick(head, eyes.left, sink=0.5)
+  | stick(head, eyes.left, sink=0.42)
 
 nose_at = anchor(head, "nose", dir=(0, -1, -0.40))
 nose = ellipsoid(0.032, 0.026, 0.022) | color(pink) | stick(head, nose_at, sink=0.35)
