@@ -108,6 +108,8 @@ silhouette in the PNG *is* the model's silhouette; comparing against the
 gradient background scores nothing. `reference/cappy-front.png` is the approved
 front card from the sheet, cropped and upscaled 4× with Lanczos.
 
+![reference card and the front-view render side by side](../../assets/sculta-cozy-cappy-vs-sheet.png)
+
 Current state of the male Cappy (`models/cappy.cozy`, front view):
 
 | Measure | Reference | Model |
