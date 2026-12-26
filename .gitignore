@@ -21,6 +21,10 @@ bench/results/complex_abc/meshes/
 *.tgz
 node_modules/
 
+# sculta-cozy + workshop build output
+packages/sculta-cozy/build/
+workshop/dist/
+
 # Local working research, audit, and roadmap notes
 notes/
 

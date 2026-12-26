@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cappy Workshop — sculta-cozy</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%90%B9%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="dot"></span>
+          <div>
+            <h1>Cappy Workshop</h1>
+            <p>sculta-cozy extension · soft characters on the Sculta kernel</p>
+          </div>
+        </div>
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="studio" role="tab">Studio</button>
+          <button class="tab" data-tab="script" role="tab">Cozy script</button>
+          <button class="tab" data-tab="notes" role="tab">What’s new</button>
+        </nav>
+        <div class="build-state" id="build-state">
+          <span class="spinner" id="spinner" hidden></span>
+          <span id="build-label">ready</span>
+        </div>
+      </header>
+
+      <main>
+        <!-- ------------------------------------------------------ studio -->
+        <section class="panel viewport-panel" data-panel="studio">
+          <div class="stage">
+            <canvas id="stage"></canvas>
+            <div class="stage-overlay">
+              <div class="badge" id="stat-badge">—</div>
+              <div class="views">
+                <button data-view="front" class="chip">Front</button>
+                <button data-view="three_quarter" class="chip active">¾</button>
+                <button data-view="side" class="chip">Side</button>
+                <button data-view="back" class="chip">Back</button>
+                <button data-view="top" class="chip">Top</button>
+              </div>
+              <div class="stage-actions">
+                <label class="switch"><input type="checkbox" id="turntable" /> turntable</label>
+                <label class="switch"><input type="checkbox" id="anchors" /> anchors</label>
+                <label class="switch"><input type="checkbox" id="show-reference" checked /> reference</label>
+              </div>
+            </div>
+            <figure class="reference" id="reference">
+              <img id="reference-img" alt="Approved character sheet" />
+              <figcaption>Cappy &amp; Coco — approved sheet</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <aside class="panel controls" data-panel="studio">
+          <section class="group">
+            <h2>Expression</h2>
+            <div class="expressions" id="expressions"></div>
+          </section>
+
+          <section class="group">
+            <h2>Proportions</h2>
+            <div id="sliders" class="sliders"></div>
+          </section>
+
+          <section class="group">
+            <h2>Diagnostics</h2>
+            <div class="stats" id="stats"></div>
+            <div class="budget">
+              <div class="budget-bar"><span id="budget-fill"></span></div>
+              <small id="budget-label">—</small>
+            </div>
+            <ul class="messages" id="messages"></ul>
+          </section>
+
+          <section class="group actions">
+            <button id="export-glb" class="primary">Download .glb</button>
+            <button id="export-png">Snapshot .png</button>
+            <button id="reset" class="ghost">Reset</button>
+          </section>
+        </aside>
+
+        <!-- ------------------------------------------------------ script -->
+        <section class="panel script-panel" data-panel="script" hidden>
+          <div class="script-head">
+            <h2>Cozy source</h2>
+            <div>
+              <button id="rebuild" class="primary">Rebuild</button>
+              <button id="download-source">Download .cozy</button>
+            </div>
+          </div>
+          <p class="hint">
+            Edit and rebuild. Coordinates are metres, Z-up, the character faces −Y. Sliders above
+            override the scalar handles declared at the top of the file.
+          </p>
+          <textarea id="source" spellcheck="false"></textarea>
+
+          <div class="script-head">
+            <h2>Compiled Sculta-Pipe</h2>
+            <div>
+              <button id="copy-pipe">Copy</button>
+              <button id="download-pipe">Download .pipe</button>
+            </div>
+          </div>
+          <p class="hint">
+            Exactly what the kernel runs: `smooth_add` blends, `remesh`, `bisect`, `mat` — all
+            upstream ops. The extension only adds colour, anchors and paint on top.
+          </p>
+          <pre id="compiled" class="code"></pre>
+        </section>
+
+        <!-- ------------------------------------------------------- notes -->
+        <section class="panel notes-panel" data-panel="notes" hidden>
+          <h2>What this workshop exercises</h2>
+          <p class="lede">
+            The fork’s extension layer (<code>packages/sculta-cozy</code>) compiles a cozy script to
+            plain Sculta-Pipe, builds it on the real kernel, then measures the geometry to place
+            details and bake per-corner colours.
+          </p>
+
+          <div class="cards">
+            <article>
+              <h3>Soft primitives</h3>
+              <p>
+                <code>ellipsoid</code>, <code>capsule</code>, <code>rbox</code>, <code>ear</code>,
+                <code>leaf</code>, <code>petals</code>, <code>rock</code> lower to
+                <code>sphere</code> + <code>scale</code>, <code>bevel</code>, <code>tube</code>,
+                <code>radial</code> and <code>deform</code>.
+              </p>
+            </article>
+            <article>
+              <h3>blend()</h3>
+              <p>
+                One SDF <code>smooth_add</code> fuses Cappy’s muzzle into the skull. <code>k</code> is
+                a real blend distance in metres; <code>res</code> controls the sampling and the
+                triangle cost.
+              </p>
+            </article>
+            <article>
+              <h3>Anchors</h3>
+              <p>
+                <code>pair()</code>, <code>anchor()</code>, <code>stick()</code> and
+                <code>decal()</code> cast rays at the built surface, so eyes, glints, nose, ears and
+                the mouth are placed on measured geometry. Toggle “anchors” to see them.
+              </p>
+            </article>
+            <article>
+              <h3>Paint → COLOR_0</h3>
+              <p>
+                <code>color</code>, <code>paint_region</code>, <code>paint_spot</code>,
+                <code>paint_grad</code>, <code>paint_noise</code> and <code>bake_ao</code> evaluate
+                per corner, convert sRGB → linear and are written as glTF <code>COLOR_0</code> with
+                one PBR material per part.
+              </p>
+            </article>
+            <article>
+              <h3>Budgets &amp; diagnostics</h3>
+              <p>
+                <code>E_RANGE</code>, <code>E_ANCHOR_MISS</code>, <code>E_BLEND_SPLIT</code>,
+                <code>E_COLOR_LOST</code>, <code>E_FLOATING</code> and <code>E_BUDGET</code> run on
+                every build; a failure changes nothing.
+              </p>
+            </article>
+            <article>
+              <h3>Deterministic</h3>
+              <p>
+                Same script + same params + same platform → byte-identical GLB. Noise is a seeded
+                SplitMix64 hash; there is no <code>Math.random</code> anywhere in the pipeline.
+              </p>
+            </article>
+          </div>
+
+          <h2>Not in this layer (yet)</h2>
+          <ul class="gaps">
+            <li>
+              Kernel-side work from the design reference — corner colours surviving every boolean
+              inside Rust, <code>revolve</code> hollow-profile rules, triangle-budget enforcement in
+              the core — still lives in the Rust crates and needs a toolchain this sandbox does not
+              have. The extension shows the same behaviour by post-processing the exported GLB.
+            </li>
+            <li><code>sculta compare</code> (silhouette IoU / ΔE2000 against a cropped reference) is not implemented.</li>
+            <li>Turntable PNG batches and the eight-view <code>--turntable</code> flag are not implemented; the viewer turntable is real-time only.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

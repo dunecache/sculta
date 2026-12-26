@@ -1,0 +1,16 @@
+{
+  "name": "sculta-cozy-workshop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Vite workshop for the sculta-cozy extension: tune, pose and export Cappy.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "three": "^0.180.0",
+    "vite": "^7.3.8"
+  }
+}

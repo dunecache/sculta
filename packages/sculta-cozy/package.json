@@ -1,0 +1,28 @@
+{
+  "name": "sculta-cozy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stylized-character extension layer for Sculta: soft primitives, SDF blends, surface anchors, corner-colour paint and glTF COLOR_0 export.",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./models/cappy.cozy": "./models/cappy.cozy",
+    "./tools/preview.mjs": "./tools/preview.mjs"
+  },
+  "files": [
+    "src/",
+    "models/",
+    "tools/",
+    "README.md"
+  ],
+  "scripts": {
+    "build:cappy": "node tools/build-model.mjs models/cappy.cozy build/cappy.glb",
+    "preview:cappy": "node tools/preview.mjs build/cappy.glb build/cappy.png --view three_quarter"
+  },
+  "keywords": ["sculta", "3d", "characters", "gltf", "vertex-colors", "sdf"],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
