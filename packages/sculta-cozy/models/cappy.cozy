@@ -32,73 +32,74 @@ blush_amount = 0.8     # 0.0 .. 1.0
 
 # ---------------------------------------------------------------------- body
 # Pear, not a capsule: wide hips, narrow shoulders, cream front.
-hips = ellipsoid(0.252 * body_round, 0.232, 0.208, segs=32, rings=20, at=(0, 0.012, 0.23))
+hips = ellipsoid(0.345 * body_round, 0.258, 0.22, segs=32, rings=20, at=(0, 0.012, 0.204))
   | color(orange)
-chest = ellipsoid(0.188 * body_round, 0.178, 0.15, segs=28, rings=18, at=(0, 0.004, 0.45))
+chest = ellipsoid(0.25 * body_round, 0.194, 0.15, segs=28, rings=18, at=(0, 0.004, 0.45))
   | color(orange)
 
 body = blend(hips, chest, k=0.095 * body_round, res=64)
+
   # cream belly: the region is much deeper than the body in Y so the whole
   # front counts as "inside"; `facing` keeps it off the back and the flanks.
-  | paint_region(ellipsoid(0.19, 0.9, 0.228, at=(0, -0.05, 0.3)), cream, soft=0.028, facing=(0, -1, 0))
+  | paint_region(ellipsoid(0.188, 0.9, 0.226, at=(0, -0.05, 0.3)), cream, soft=0.032, facing=(0, -1, 0))
   | bake_ao(strength=0.18, radius=0.12)
 
 # ---------------------------------------------------------------------- head
 # A wide dome over a full jaw: the head is wider than the body and the cheeks
 # bulge past the neck, which is what makes the character read as a hamster.
-skull = ellipsoid(0.338 * head_size, 0.3 * head_size, 0.312 * head_size, segs=40, rings=26, at=(0, 0.02, head_z))
+skull = ellipsoid(0.34 * head_size, 0.3 * head_size, 0.292 * head_size, segs=40, rings=26, at=(0, 0.02, head_z))
   | color(orange)
-jaw = ellipsoid(0.362 * head_size, 0.28 * head_size, 0.19 * head_size, segs=34, rings=22, at=(0, -0.004, head_z - 0.15))
+jaw = ellipsoid(0.442 * head_size, 0.292 * head_size, 0.208 * head_size, segs=34, rings=22, at=(0, -0.004, head_z - 0.178))
   | color(orange)
 
 # --------------------------------------------------------------- face anchors
 # The mouth is measured, then drawn as two arcs plus a short stem under the nose.
-mouth_c = anchor(head, "mouth_c", dir=(0, 1, 0), from=(0, -0.8, head_z - 0.19), shift=(0, 0, smile), lift=0.0012)
-mouth_dl = anchor(head, "mouth_dl", dir=(0, 1, 0), from=(-0.016, -0.8, head_z - 0.194), shift=(0, 0, smile * 0.45), lift=0.0012)
-mouth_el = anchor(head, "mouth_el", dir=(0, 1, 0), from=(-0.032, -0.8, head_z - 0.184), shift=(0, 0, smile * 1.15), lift=0.0012)
-mouth_dr = anchor(head, "mouth_dr", dir=(0, 1, 0), from=(0.016, -0.8, head_z - 0.194), shift=(0, 0, smile * 0.45), lift=0.0012)
-mouth_er = anchor(head, "mouth_er", dir=(0, 1, 0), from=(0.032, -0.8, head_z - 0.184), shift=(0, 0, smile * 1.15), lift=0.0012)
-mouth_top = anchor(head, "mouth_top", dir=(0, 1, 0), from=(0, -0.8, head_z - 0.153), lift=0.0012)
+mouth_c = anchor(head, "mouth_c", dir=(0, 1, 0), from=(0, -0.8, head_z - 0.208), shift=(0, 0, smile), lift=0.0012)
+mouth_dl = anchor(head, "mouth_dl", dir=(0, 1, 0), from=(-0.028, -0.8, head_z - 0.202), shift=(0, 0, smile * 0.45), lift=0.0012)
+mouth_el = anchor(head, "mouth_el", dir=(0, 1, 0), from=(-0.07, -0.8, head_z - 0.184), shift=(0, 0, smile * 1.15), lift=0.0012)
+mouth_dr = anchor(head, "mouth_dr", dir=(0, 1, 0), from=(0.028, -0.8, head_z - 0.202), shift=(0, 0, smile * 0.45), lift=0.0012)
+mouth_er = anchor(head, "mouth_er", dir=(0, 1, 0), from=(0.07, -0.8, head_z - 0.184), shift=(0, 0, smile * 1.15), lift=0.0012)
+mouth_top = anchor(head, "mouth_top", dir=(0, 1, 0), from=(0, -0.8, head_z - 0.146), lift=0.0012)
 
 # cheeks and brows are anchored too, so the paint lands exactly on the skin
 brow_l = anchor(head, "brow_l", dir=(0, 1, 0), from=(-0.142 * head_size, -0.8, head_z + 0.072 * head_size))
 brow_r = anchor(head, "brow_r", dir=(0, 1, 0), from=(0.142 * head_size, -0.8, head_z + 0.072 * head_size))
-blush_l = anchor(head, "blush_l", dir=(0, 1, 0), from=(-0.225 * head_size, -0.8, head_z - 0.125 * head_size))
-blush_r = anchor(head, "blush_r", dir=(0, 1, 0), from=(0.225 * head_size, -0.8, head_z - 0.125 * head_size))
+blush_l = anchor(head, "blush_l", dir=(0, 1, 0), from=(-0.238 * head_size, -0.8, head_z - 0.19 * head_size))
+blush_r = anchor(head, "blush_r", dir=(0, 1, 0), from=(0.238 * head_size, -0.8, head_z - 0.19 * head_size))
 
 head = blend(skull, jaw, k=0.075 * head_size, res=72)
   # cream mask, two overlapping bands: the wide cheek/chin band stops low, the
   # narrow muzzle bridge rises between the eyes, so the boundary dips at the
   # sides exactly like the sheet instead of forming a hard T with the blaze.
-  | paint_region(ellipsoid(0.345 * head_size, 0.9, 0.15 * head_size, at=(0, -0.05, head_z - 0.243 * head_size)), cream, soft=0.04, facing=(0, -1, 0))
-  | paint_region(ellipsoid(0.17 * head_size, 0.9, 0.185 * head_size, at=(0, -0.05, head_z - 0.15 * head_size)), cream, soft=0.04, facing=(0, -1, 0))
+  | paint_region(ellipsoid(0.318 * head_size, 0.9, 0.124 * head_size, at=(0, -0.05, head_z - 0.258 * head_size)), cream, soft=0.045, facing=(0, -1, 0))
+  | paint_region(ellipsoid(0.186 * head_size, 0.9, 0.19 * head_size, at=(0, -0.05, head_z - 0.152 * head_size)), cream, soft=0.05, facing=(0, -1, 0))
   # cream blaze rising between the eyes to a soft point on the forehead
-  | paint_region(ellipsoid(0.036 * head_size, 0.9, 0.112 * head_size, at=(0, -0.05, head_z + 0.005 * head_size)), cream, soft=0.018, facing=(0, -1, 0))
+  | paint_region(ellipsoid(0.036 * head_size, 0.9, 0.148 * head_size, at=(0, -0.05, head_z + 0.012 * head_size)), cream, soft=0.018, facing=(0, -1, 0))
   # eyebrow spots
   | paint_spot(brow_l, 0.056 * head_size, cream, soft=0.95, strength=0.8)
   | paint_spot(brow_r, 0.056 * head_size, cream, soft=0.95, strength=0.8)
   # rosy cheeks
-  | paint_spot(blush_l, 0.098 * head_size, blush, soft=0.6, strength=blush_amount)
-  | paint_spot(blush_r, 0.098 * head_size, blush, soft=0.6, strength=blush_amount)
-  | bake_ao(strength=0.1, radius=0.1)
+  | paint_spot(blush_l, 0.085 * head_size, blush, soft=0.62, strength=blush_amount)
+  | paint_spot(blush_r, 0.085 * head_size, blush, soft=0.62, strength=blush_amount)
+  | bake_ao(strength=0.07, radius=0.1)
 
 # ---------------------------------------------------------------- ears, tuft
 # Small round ears, tilted outward, with a recessed pink inner ear.
-ear_l = ear(0.262 * ear_scale, 0.272 * ear_scale, 0.058, cup=0.42)
+ear_l = ear(0.248 * ear_scale, 0.262 * ear_scale, 0.062, cup=0.5)
   | color(orange)
   | rot(0, -ear_angle, 0)
-  | move(-0.275 * head_size, 0.042, head_z + 0.198)
-ear_r = ear(0.262 * ear_scale, 0.272 * ear_scale, 0.058, cup=0.42)
+  | move(-0.278 * head_size, -0.042, head_z + 0.132)
+ear_r = ear(0.248 * ear_scale, 0.262 * ear_scale, 0.062, cup=0.5)
   | color(orange)
   | rot(0, ear_angle, 0)
-  | move(0.275 * head_size, 0.042, head_z + 0.198)
+  | move(0.278 * head_size, -0.042, head_z + 0.132)
 
-inner_l = decal(ear_l, ear_l.front, circle, 0.152 * ear_scale, lift=0.004, thick=0.01)
+inner_l = decal(ear_l, ear_l.front, circle, 0.142 * ear_scale, lift=0.005, thick=0.012)
   | color(inner_ear)
-inner_r = decal(ear_r, ear_r.front, circle, 0.152 * ear_scale, lift=0.004, thick=0.01)
+inner_r = decal(ear_r, ear_r.front, circle, 0.142 * ear_scale, lift=0.005, thick=0.012)
   | color(inner_ear)
 
-tuft = ellipsoid(0.04, 0.035, 0.052, segs=18, rings=14, at=(0, 0.008, head_z + 0.308))
+tuft = ellipsoid(0.046, 0.042, 0.056, segs=18, rings=14, at=(0, 0.008, head_z + 0.276))
   | color(orange)
   | rot(0, -9, 12)
 
@@ -106,85 +107,91 @@ tuft = ellipsoid(0.04, 0.035, 0.052, segs=18, rings=14, at=(0, 0.008, head_z + 0
 # `pair()` casts two rays into the built head: no guessed depth for the eyes.
 # The lens is flat and sunk deep, so it hugs the curving face instead of
 # bulging out of the silhouette in three-quarter views.
-eyes = pair(head, spread=0.37 * head_size, height=head_z - 0.07 * head_size)
+eyes = pair(head, spread=0.3 * head_size, height=head_z - 0.096 * head_size)
 
-eye_l = ellipsoid(0.097 * eye_size, 0.034, 0.097 * eye_size * eye_open, segs=24, rings=16)
+eye_l = ellipsoid(0.076 * eye_size, 0.032, 0.08 * eye_size * eye_open, segs=24, rings=16)
   | color(eye)
-  | paint_grad(axis=z, z0=head_z - 0.115 * eye_size, color0=wood, z1=head_z - 0.055 * eye_size, color1=eye)
+  | paint_spot(anchor(eye_l, "iris", dir=(0, -1, -0.5)), 0.066 * eye_size, caramel, soft=0.45, strength=1.0)
+  | paint_spot(anchor(eye_l, "iris2", dir=(0, -1, -0.35)), 0.028 * eye_size, brown, soft=0.55, strength=0.95)
+  | paint_spot(anchor(eye_l, "rim", dir=(-0.5, -1, -0.7)), 0.026 * eye_size, peach, soft=0.8, strength=0.4)
   | mat("gloss_eye")
   | smooth(30)
   | stick(head, eyes.left, sink=0.42)
-eye_r = ellipsoid(0.097 * eye_size, 0.034, 0.097 * eye_size * eye_open * (1 - 0.72 * wink), segs=24, rings=16)
+eye_r = ellipsoid(0.076 * eye_size, 0.032, 0.08 * eye_size * eye_open * (1 - 0.72 * wink), segs=24, rings=16)
   | color(eye)
-  | paint_grad(axis=z, z0=head_z - 0.115 * eye_size, color0=wood, z1=head_z - 0.055 * eye_size, color1=eye)
+  | paint_spot(anchor(eye_r, "iris", dir=(0, -1, -0.5)), 0.066 * eye_size, caramel, soft=0.45, strength=1.0)
+  | paint_spot(anchor(eye_r, "iris2", dir=(0, -1, -0.35)), 0.028 * eye_size, brown, soft=0.55, strength=0.95)
+  | paint_spot(anchor(eye_r, "rim", dir=(0.5, -1, -0.7)), 0.026 * eye_size, peach, soft=0.8, strength=0.4)
   | mat("gloss_eye")
   | smooth(30)
   | stick(head, eyes.right, sink=0.42)
 
 # two catch-lights per eye: a big one high inside, a small spark low outside
-glint_l = decal(eye_l, anchor(eye_l, "glint", dir=(0.44, -1, 0.5)), circle, 0.066 * eye_size, lift=0.004, thick=0.006)
+glint_l = decal(eye_l, anchor(eye_l, "glint", dir=(0.44, -1, 0.5)), circle, 0.062 * eye_size, lift=0.004, thick=0.006)
   | color(white)
-spark_l = decal(eye_l, anchor(eye_l, "spark", dir=(-0.6, -1, -0.5)), circle, 0.026 * eye_size, lift=0.004, thick=0.006)
+spark_l = decal(eye_l, anchor(eye_l, "spark", dir=(-0.6, -1, -0.5)), circle, 0.014 * eye_size, lift=0.004, thick=0.006)
   | color(white)
-glint_r = decal(eye_r, anchor(eye_r, "glint", dir=(-0.44, -1, 0.5)), circle, 0.066 * eye_size, lift=0.004, thick=0.006)
+glint_r = decal(eye_r, anchor(eye_r, "glint", dir=(-0.44, -1, 0.5)), circle, 0.062 * eye_size, lift=0.004, thick=0.006)
   | color(white)
-spark_r = decal(eye_r, anchor(eye_r, "spark", dir=(0.6, -1, -0.5)), circle, 0.026 * eye_size, lift=0.004, thick=0.006)
+spark_r = decal(eye_r, anchor(eye_r, "spark", dir=(0.6, -1, -0.5)), circle, 0.014 * eye_size, lift=0.004, thick=0.006)
   | color(white)
 
 # ------------------------------------------------------------------ nose, mouth
-nose_at = anchor(head, "nose", dir=(0, -1, -0.4))
-nose = ellipsoid(0.042, 0.032, 0.023, segs=18, rings=12)
+nose_at = anchor(head, "nose", dir=(0, 1, 0), from=(0, -0.8, head_z - 0.128))
+nose = ellipsoid(0.042, 0.028, 0.021, segs=18, rings=12)
   | color(pink)
   | paint_spot(anchor(nose, "base", dir=(0, -1, -0.9)), 0.026, blush, soft=0.9, strength=0.55)
   | paint_spot(anchor(nose, "sheen", dir=(-0.4, -1, 0.55)), 0.013, white, soft=0.85, strength=0.5)
   | stick(head, nose_at, sink=0.5)
 
 # `tube()` through anchored points: the mouth is a real curve, not a painted line
-mouth_l = tube([mouth_el, mouth_dl, mouth_c], r=0.0038)
-  | color(brown)
+mouth_l = tube([mouth_el, mouth_dl, mouth_c], r=0.0062)
+  | color(eye)
   | mat("clay")
   | smooth(40)
-mouth_r = tube([mouth_c, mouth_dr, mouth_er], r=0.0038)
-  | color(brown)
+mouth_r = tube([mouth_c, mouth_dr, mouth_er], r=0.0062)
+  | color(eye)
   | mat("clay")
   | smooth(40)
-mouth_stem = tube([mouth_top, mouth_c], r=0.0038)
-  | color(brown)
+mouth_stem = tube([mouth_top, mouth_c], r=0.0052)
+  | color(eye)
   | mat("clay")
   | smooth(40)
 
 # ---------------------------------------------------------------- limbs, tail
 # Stubby arms hanging in front of the belly, each with a peach paw pad.
-arm_l = ellipsoid(0.062, 0.052, 0.078, segs=20, rings=14, at=(-0.19, -0.126, 0.392), rot=(0, -14, 0))
+arm_l = ellipsoid(0.056, 0.05, 0.09, segs=20, rings=14, at=(-0.25, -0.162, 0.372), rot=(0, -14, 0))
   | color(orange)
-  | paint_spot((-0.196, -0.184, 0.342), 0.04, peach, soft=0.75)
-arm_r = ellipsoid(0.062, 0.052, 0.078, segs=20, rings=14, at=(0.19, -0.126, 0.392), rot=(0, 14, 0))
+  | paint_spot((-0.26, -0.22, 0.316), 0.038, peach, soft=0.7)
+arm_r = ellipsoid(0.056, 0.05, 0.09, segs=20, rings=14, at=(0.25, -0.162, 0.372), rot=(0, 14, 0))
   | color(orange)
-  | paint_spot((0.196, -0.184, 0.342), 0.04, peach, soft=0.75)
+  | paint_spot((0.26, -0.22, 0.316), 0.038, peach, soft=0.7)
 
-foot_l = ellipsoid(0.07, 0.092, 0.042, segs=20, rings=14, at=(-0.096, -0.098, 0.042))
+foot_l = ellipsoid(0.082, 0.106, 0.044, segs=20, rings=14, at=(-0.13, -0.12, 0.05))
   | color(orange)
-  | paint_spot((-0.096, -0.172, 0.038), 0.032, blush, soft=0.9, strength=0.85)
-foot_r = ellipsoid(0.07, 0.092, 0.042, segs=20, rings=14, at=(0.096, -0.098, 0.042))
+  | paint_spot((-0.132, -0.2, 0.06), 0.046, peach, soft=0.7, strength=0.9)
+  | paint_spot((-0.132, -0.208, 0.048), 0.028, blush, soft=0.9, strength=0.7)
+foot_r = ellipsoid(0.082, 0.106, 0.044, segs=20, rings=14, at=(0.13, -0.12, 0.05))
   | color(orange)
-  | paint_spot((0.096, -0.172, 0.038), 0.032, blush, soft=0.9, strength=0.85)
+  | paint_spot((0.132, -0.2, 0.06), 0.046, peach, soft=0.7, strength=0.9)
+  | paint_spot((0.132, -0.208, 0.048), 0.028, blush, soft=0.9, strength=0.7)
 
 tail = ellipsoid(0.058, 0.055, 0.062, segs=18, rings=12, at=(0, 0.258, 0.17))
   | color(cream)
 
 # --------------------------------------------------------------------- scarf
-scarf_ring = torus(0.184, 0.036, segs=36, rings=16)
-  | scale(1.1, 1.0, 1.4)
-  | move(0, 0, 0.456)
+scarf_ring = torus(0.188, 0.046, segs=36, rings=16)
+  | scale(1.14, 1.0, 1.4)
+  | move(0, 0, 0.408)
   | color(leaf)
   | paint_noise(leaf, scale=11, amount=0.2, seed=7)
   | bake_ao(strength=0.26, radius=0.08)
 
-scarf_knot = ellipsoid(0.046, 0.03, 0.034, segs=18, rings=12, at=(0.016, -0.2, 0.438))
+scarf_knot = ellipsoid(0.072, 0.042, 0.052, segs=18, rings=12, at=(0.008, -0.214, 0.38))
   | color(leaf)
 
-tag = leaf(0.142, 0.092, 0.02, curl=0.1)
+tag = leaf(0.128, 0.098, 0.02, curl=0.08)
   | color(gold)
-  | rot(0, 0, 5)
-  | move(0.022, -0.2, 0.33)
-  | paint_region(ellipsoid(0.0035, 0.02, 0.036, at=(0.022, -0.216, 0.324)), brown, soft=0.003)
+  | rot(0, 0, 172)
+  | move(0.014, -0.236, 0.29)
+  | paint_region(ellipsoid(0.0035, 0.02, 0.03, at=(0.014, -0.248, 0.296)), brown, soft=0.003)

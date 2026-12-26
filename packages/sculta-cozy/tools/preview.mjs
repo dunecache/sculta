@@ -3,7 +3,7 @@
  * a warm key light, a sky fill and a contact shadow — the "cozy" look of the
  * fork spec (section 9), with no GPU and no browser.
  *
- * Usage: node tools/preview.mjs <in.glb> <out.png> [--view front|three_quarter|side|back|top]
+ * Usage: node tools/preview.mjs <in.glb> <out.png> [--view front|three_quarter|side|back|top] [--matte]
  */
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -82,6 +82,23 @@ const toSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.0
  * @param {{parts: any[], colors: Map<string, Float32Array>}} scene
  * @param {{width?: number, height?: number, view?: keyof typeof VIEWS, background?: [number,number,number]}} opts
  */
+/** Lighting rig defaults; `--light` overrides any subset (see tools/fit-light.mjs). */
+export const DEFAULT_LIGHT = {
+  key: [-0.5, -0.9, 0.75],
+  keyW: 0.635,
+  keyTint: [1.0, 0.982, 0.955],
+  fill: [0.4, 0.5, 0.9],
+  fillW: 0.35,
+  fillTint: [1.0, 1.0, 1.0],
+  bounce: [0.0, -0.62, -0.79],
+  bounceW: 0.34,
+  bounceTint: [1.0, 0.955, 0.88],
+  ambient: 0.52,
+  ambientTint: [1.0, 0.958, 0.8725],
+  exposure: 0.9,
+  ao: 0.5,
+};
+
 export function renderToRgba(scene, opts = {}) {
   const width = opts.width ?? 720;
   const height = opts.height ?? 900;
@@ -91,11 +108,14 @@ export function renderToRgba(scene, opts = {}) {
   const image = new Float32Array(W * H * 3);
   const depth = new Float32Array(W * H).fill(Infinity);
 
-  // background: soft vertical gradient (paper -> sky)
+  // background: soft vertical gradient (paper -> sky). `matte` swaps in a flat
+  // page and drops the contact shadow so `compare.mjs` gets an exact silhouette.
+  const matte = Boolean(opts.matte);
+  const light = opts.light;
   const bgTop = opts.background ?? [0.86, 0.94, 0.97];
-  const bgBottom = [0.99, 0.96, 0.9];
+  const bgBottom = matte ? bgTop : [0.99, 0.96, 0.9];
   for (let y = 0; y < H; y += 1) {
-    const t = y / H;
+    const t = matte ? 0 : y / H;
     for (let x = 0; x < W; x += 1) {
       const i = (y * W + x) * 3;
       image[i] = bgTop[0] + (bgBottom[0] - bgTop[0]) * t;
@@ -133,10 +153,12 @@ export function renderToRgba(scene, opts = {}) {
 
   // lights: warm key from the upper front-left, cool sky fill from above, plus
   // a small bounce from below so downward-facing surfaces (muzzle, chin, paws)
-  // keep their colour instead of going grey.
-  const key = normalise([-0.5, -0.9, 0.75]);
-  const fill = normalise([0.4, 0.5, 0.9]);
-  const bounce = normalise([0.0, -0.62, -0.79]);
+  // keep their colour instead of going grey. Weights/tints are data so the
+  // shading can be fitted against the reference sheet with tools/fit-light.mjs.
+  const L = { ...DEFAULT_LIGHT, ...(light || {}) };
+  const key = normalise(L.key);
+  const fill = normalise(L.fill);
+  const bounce = normalise(L.bounce);
 
   const project = (p) => {
     const dx = p[0] - eye[0];
@@ -164,10 +186,53 @@ export function renderToRgba(scene, opts = {}) {
       const facing = [fn[0], fn[1], fn[2]];
       const viewSign = dot(facing, [-forward[0], -forward[1], -forward[2]]);
       const shade = Math.abs(viewSign) < 0.02 ? facing : viewSign > 0 ? facing : facing.map((v) => -v);
-      const lambert = Math.max(0, dot(shade, key)) * 0.95;
-      const sky = Math.max(0, dot(shade, fill)) * 0.28;
-      const lift = Math.max(0, dot(shade, bounce)) * 0.22;
-      const ambient = 0.42;
+      // vertex normals are interpolated per pixel (Gouraud), so a low-poly
+      // build still shades smoothly — flat per-face lighting made the facets
+      // read as hard bands against the sheet's soft airbrushed look.
+      const n0 = [normals[idx[0] * 3], normals[idx[0] * 3 + 1], normals[idx[0] * 3 + 2]];
+      const n1 = [normals[idx[1] * 3], normals[idx[1] * 3 + 1], normals[idx[1] * 3 + 2]];
+      const n2 = [normals[idx[2] * 3], normals[idx[2] * 3 + 1], normals[idx[2] * 3 + 2]];
+      const hasNormals = n0[0] * n0[0] + n0[1] * n0[1] + n0[2] * n0[2] > 1e-6;
+      const viewDir = [-forward[0], -forward[1], -forward[2]];
+      const shadePixel = (nx, ny, nz, out) => {
+        const len = Math.hypot(nx, ny, nz);
+        if (len < 1e-6) {
+          nx = shade[0];
+          ny = shade[1];
+          nz = shade[2];
+        } else {
+          nx /= len;
+          ny /= len;
+          nz /= len;
+          if (nx * viewDir[0] + ny * viewDir[1] + nz * viewDir[2] < 0) {
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+          }
+        }
+        const lambert = Math.max(0, nx * key[0] + ny * key[1] + nz * key[2]);
+        const sky = Math.max(0, nx * fill[0] + ny * fill[1] + nz * fill[2]);
+        const lift = Math.max(0, nx * bounce[0] + ny * bounce[1] + nz * bounce[2]);
+        out[0] =
+          (L.ambient * L.ambientTint[0] +
+            lambert * L.keyW * L.keyTint[0] +
+            sky * L.fillW * L.fillTint[0] +
+            lift * L.bounceW * L.bounceTint[0]) *
+          L.exposure;
+        out[1] =
+          (L.ambient * L.ambientTint[1] +
+            lambert * L.keyW * L.keyTint[1] +
+            sky * L.fillW * L.fillTint[1] +
+            lift * L.bounceW * L.bounceTint[1]) *
+          L.exposure;
+        out[2] =
+          (L.ambient * L.ambientTint[2] +
+            lambert * L.keyW * L.keyTint[2] +
+            sky * L.fillW * L.fillTint[2] +
+            lift * L.bounceW * L.bounceTint[2]) *
+          L.exposure;
+      };
+      const lit = [0, 0, 0];
 
       // barycentric rasterisation
       const [p0, p1, p2] = proj;
@@ -201,16 +266,69 @@ export function renderToRgba(scene, opts = {}) {
             g = 0.8;
             b = 0.8;
           }
-          const light = (ambient + lambert + sky + lift) * 0.9;
-          image[di * 3] = r * light;
-          image[di * 3 + 1] = g * light;
-          image[di * 3 + 2] = b * light;
+          if (hasNormals) {
+            shadePixel(
+              n0[0] * w0 + n1[0] * w1 + n2[0] * w2,
+              n0[1] * w0 + n1[1] * w1 + n2[1] * w2,
+              n0[2] * w0 + n1[2] * w1 + n2[2] * w2,
+              lit,
+            );
+          } else {
+            shadePixel(0, 0, 0, lit);
+          }
+          image[di * 3] = r * lit[0];
+          image[di * 3 + 1] = g * lit[1];
+          image[di * 3 + 2] = b * lit[2];
         }
       }
     }
   }
 
+  // ambient occlusion: a cheap depth-crease darkener. Anything tucked behind a
+  // nearer surface within a few pixels is in a crevice — that is what draws the
+  // sheet's soft separation lines between arm and belly, foot and body, eye and
+  // muzzle, and it costs one pass over the depth buffer.
+  const AO = L.ao ?? 0.5;
+  if (AO > 0) {
+    const R = 5;
+    const offs = [];
+    for (let dy = -R; dy <= R; dy += 1) {
+      for (let dx = -R; dx <= R; dx += 1) {
+        const dd = dx * dx + dy * dy;
+        if (dd === 0 || dd > R * R) continue;
+        offs.push([dx, dy, Math.sqrt(dd)]);
+      }
+    }
+    const shaded = Float32Array.from(image);
+    for (let y = 0; y < H; y += 1) {
+      for (let x = 0; x < W; x += 1) {
+        const di = y * W + x;
+        const d = depth[di];
+        if (!Number.isFinite(d)) continue;
+        let occlusion = 0;
+        for (let k = 0; k < offs.length; k += 1) {
+          const nx = x + offs[k][0];
+          const ny = y + offs[k][1];
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const dn = depth[ny * W + nx];
+          if (!Number.isFinite(dn)) continue;
+          const gap = d - dn;
+          if (gap <= 0) continue;
+          // weight by proximity so the ring's outer edge fades out
+          const w = 1 - offs[k][2] / R;
+          occlusion = Math.max(occlusion, Math.min(1, (gap / (0.035 * d)) * w));
+        }
+        const f = 1 - AO * occlusion;
+        shaded[di * 3] = image[di * 3] * f;
+        shaded[di * 3 + 1] = image[di * 3 + 1] * f;
+        shaded[di * 3 + 2] = image[di * 3 + 2] * f;
+      }
+    }
+    image.set(shaded);
+  }
+
   // contact shadow: darken the ground plane under the silhouette
+  if (!matte)
   for (let y = 0; y < H; y += 1) {
     for (let x = 0; x < W; x += 1) {
       const di = y * W + x;
@@ -291,23 +409,41 @@ export function encodePng({ width, height, data }) {
   ]);
 }
 
-/** Load a colored GLB and render it. */
-export async function previewGlb(path, outPath, { view = "three_quarter", width = 720, height = 900 } = {}) {
+/** Load a colored GLB into the { parts, colors } the renderer wants. */
+export async function loadScene(path) {
   const bytes = new Uint8Array(await readFile(path));
   const glb = parseGlb(bytes);
   const parts = readParts(glb).map(toModelSpace);
   const colors = readColors(glb, parts);
-  const png = encodePng(renderToRgba({ parts, colors }, { view, width, height }));
+  return { parts, colors };
+}
+
+/** Load a colored GLB and render it. */
+export async function previewGlb(
+  path,
+  outPath,
+  { view = "three_quarter", width = 720, height = 900, matte = false, light = null } = {},
+) {
+  const scene = await loadScene(path);
+  const png = encodePng(renderToRgba(scene, { view, width, height, matte, light }));
   if (outPath) await writeFile(outPath, png);
   return png;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [input, output, flag, view] = process.argv.slice(2);
+  const argv = process.argv.slice(2);
+  const positional = argv.filter((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--"));
+  const [input, output] = positional;
   if (!input || !output) {
-    console.error("usage: node tools/preview.mjs <in.glb> <out.png> [--view front|three_quarter|side|back|top]");
+    console.error("usage: node tools/preview.mjs <in.glb> <out.png> [--view front|three_quarter|side|back|top] [--matte]");
     process.exit(1);
   }
-  await previewGlb(input, output, { view: flag === "--view" ? view : "three_quarter" });
+  const viewIndex = argv.indexOf("--view");
+  const lightIndex = argv.indexOf("--light");
+  await previewGlb(input, output, {
+    view: viewIndex >= 0 ? argv[viewIndex + 1] : "three_quarter",
+    matte: argv.includes("--matte"),
+    light: lightIndex >= 0 ? JSON.parse(argv[lightIndex + 1]) : null,
+  });
   console.log(`wrote ${output}`);
 }

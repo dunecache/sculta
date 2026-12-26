@@ -38,8 +38,8 @@ style("tinywild")            # palette sampled from the approved sheet
 head_size = 1.0              # a parameter: sliders override it, the file does not change
 head_z = 0.775
 
-skull = ellipsoid(0.338 * head_size, 0.3 * head_size, 0.312 * head_size, at=(0, 0.02, head_z))
-jaw   = ellipsoid(0.362 * head_size, 0.28 * head_size, 0.19 * head_size, at=(0, -0.004, head_z - 0.15))
+skull = ellipsoid(0.34 * head_size, 0.3 * head_size, 0.292 * head_size, at=(0, 0.02, head_z))
+jaw   = ellipsoid(0.442 * head_size, 0.292 * head_size, 0.208 * head_size, at=(0, -0.004, head_z - 0.178))
 
 head = blend(skull, jaw, k=0.075 * head_size, res=72)
 ```
@@ -57,14 +57,14 @@ The single biggest failure mode when an agent models a face is placing details
 by trial and error. Anchors replace the guess with a measurement:
 
 ```cozy
-eyes = pair(head, spread=0.37 * head_size, height=head_z - 0.07 * head_size)
+eyes = pair(head, spread=0.3 * head_size, height=head_z - 0.096 * head_size)
 
-eye_l = ellipsoid(0.097, 0.034, 0.097) | color(eye) | mat("gloss_eye")
+eye_l = ellipsoid(0.076 * eye_size, 0.032, 0.08 * eye_size) | color(eye) | mat("gloss_eye")
   | stick(head, eyes.left, sink=0.42)
 
-glint_l = decal(eye_l, anchor(eye_l, "glint", dir=(0.44, -1, 0.5)), circle, 0.066, lift=0.004)
-blush_l = anchor(head, "blush_l", dir=(0, 1, 0), from=(-0.225 * head_size, -0.8, head_z - 0.125 * head_size))
-head = head | paint_spot(blush_l, 0.098 * head_size, blush, soft=0.6, strength=0.8)
+glint_l = decal(eye_l, anchor(eye_l, "glint", dir=(0.44, -1, 0.5)), circle, 0.062 * eye_size, lift=0.004)
+blush_l = anchor(head, "blush_l", dir=(0, 1, 0), from=(-0.238 * head_size, -0.8, head_z - 0.19 * head_size))
+head = head | paint_spot(blush_l, 0.085 * head_size, blush, soft=0.62, strength=blush_amount)
 ```
 
 - `pair()` casts two rays into the built head at `x = ±spread/2`, the given
@@ -85,10 +85,10 @@ Because the surface is measured, changing `head_size`, `ear_angle` or
 ## 4. Paint, don’t texture
 
 ```cozy
-head = blend(skull, muzzle, k=0.055, res=64)
-  | paint_region(ellipsoid(0.062, 0.19, 0.175, at=(0, -0.245, 0.875)), cream, soft=0.03)
-  | paint_spot((-0.235, -0.245, 0.755), 0.105, pink, soft=0.95, strength=0.6)
-  | bake_ao(strength=0.18)
+head = blend(skull, jaw, k=0.075 * head_size, res=72)
+  | paint_region(ellipsoid(0.318 * head_size, 0.9, 0.124 * head_size, at=(0, -0.05, head_z - 0.258 * head_size)), cream, soft=0.045, facing=(0, -1, 0))
+  | paint_spot(blush_l, 0.085 * head_size, blush, soft=0.62, strength=blush_amount)
+  | bake_ao(strength=0.07, radius=0.1)
 ```
 
 Paint ops stack in order and evaluate **per corner**, then are written as linear
@@ -121,7 +121,39 @@ presets this way:
 | Sad | `eye_open 0.78`, `smile -0.009`, `ear_angle 10` |
 | Surprised | `eye_open 1.32`, `ear_angle 35` |
 
-## 6. Export
+## 6. Check it against the sheet — with numbers
+
+Eyeballing a render is how a model ends up “nearly” the reference. Measure it:
+
+```bash
+node packages/sculta-cozy/tools/preview.mjs build/cappy.glb build/front.png --view front --matte
+node packages/sculta-cozy/tools/compare.mjs \
+  packages/sculta-cozy/reference/cappy-front.png build/front.png \
+  --overlay build/overlay.png --heat build/heat.png
+```
+
+- `--matte` renders a flat page and skips the contact shadow, so the PNG's
+  silhouette is the model's silhouette. Without it the gradient background and
+  the shadow swamp the mask.
+- `compare` rescales the render to the reference's height and reports silhouette
+  **IoU**, mean/p95 **CIEDE2000**, and a landmark table (eyes, inner ears, nose,
+  blush, scarf, cream area, width profile at eleven heights) — all as fractions
+  of the character, so a 130 px card and a 900 px render are comparable.
+- `--overlay` paints the reference green, the model red and the overlap yellow;
+  `--heat` maps ΔE. Read the overlay before touching numbers: it shows *which*
+  part is wrong, not just how wrong.
+
+The loop is: build → render → compare → change one thing → repeat. Two examples
+of what the numbers caught on this character that the eye did not: the blush sat
+4 % of the body height too high, and the ears were 12 % too wide while the belly
+was 12 % too narrow — the head looked right, the body did not.
+
+`tools/fit-light.mjs` does the same for shading: it hill climbs the preview's
+light rig (ambient, key/fill/bounce weights, exposure, shadow warmth) against
+mean ΔE with the geometry frozen, and prints the winning `--light` JSON, which
+is what `DEFAULT_LIGHT` now holds.
+
+## 7. Export
 
 Studio has **Download .glb** (coloured, PBR, Y-up, one node per part) and
 **Snapshot .png**. From the shell:
@@ -135,7 +167,7 @@ node packages/sculta-cozy/tools/preview.mjs build/cappy.glb build/cappy.png --vi
 The GLB opens in any glTF viewer with colours intact — `tests/cozy.mjs` verifies
 that with three.js's `GLTFLoader` on every run.
 
-## 7. When something fails
+## 8. When something fails
 
 Builds are transactional: a diagnostic means no bytes were produced.
 
@@ -148,7 +180,7 @@ Builds are transactional: a diagnostic means no bytes were produced.
 | `E_FLOATING` | a part touches neither `z = 0` nor its assembly |
 | `E_BUDGET` | coarsen `segs`/`rings`, raise `res`, or add `even_mesh(0.02)` |
 
-## 8. What is still kernel work
+## 9. What is still kernel work
 
 The fork design also asks for corner colours that survive *inside* the Rust
 booleans, hollow `revolve` profiles and budget enforcement in the core. Those
